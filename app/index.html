@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chess Coach</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/cm-chessboard/assets/chessboard.css">
+<link rel="stylesheet" href="vendor/cm-chessboard/assets/extensions/markers/markers.css">
+<link rel="stylesheet" href="vendor/cm-chessboard/assets/extensions/arrows/arrows.css">
+<link rel="stylesheet" href="vendor/cm-chessboard/assets/extensions/promotion-dialog/promotion-dialog.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Chess Coach</h1>
+  <nav aria-label="Sections">
+    <a href="#today">Today</a>
+    <a href="#openings">Openings</a>
+    <a href="#middlegame">Middlegame</a>
+    <a href="#endgame">Endgame</a>
+    <a href="#puzzles">Blunders</a>
+  </nav>
+</header>
+<div id="session" hidden><span id="session-text" role="status"></span> <a id="session-next" href="#today"></a></div>
+<main>
+  <section id="view-welcome" hidden>
+    <h2>Whose trainer do you want to open?</h2>
+    <p>Type the chess.com username you used for the setup.</p>
+    <form id="welcome-form" class="actions">
+      <input id="welcome-name" aria-label="chess.com username" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+      <button type="submit" class="primary">Open</button>
+    </form>
+    <p id="welcome-error" role="alert"></p>
+  </section>
+  <section id="view-openings" hidden>
+    <div class="table">
+      <div id="r-board" class="board"></div>
+      <div class="panel">
+        <div id="r-modes" class="modes four" role="group" aria-label="Training mode"></div>
+        <label class="pick">Lines <select id="r-section"><option value="">Everything, White and Black</option></select></label>
+        <div id="r-message" aria-live="polite"></div>
+        <div class="actions">
+          <button id="r-next" type="button" class="primary" hidden>Next line</button>
+          <button id="r-show" type="button" hidden>Show the move</button>
+        </div>
+        <div id="r-context"></div>
+        <p id="r-counts" class="soft"></p>
+      </div>
+    </div>
+  </section>
+  <section id="view-tactics" hidden>
+    <div class="table">
+      <div id="t-board" class="board"></div>
+      <div class="panel">
+        <div class="modes links endgame-tabs"><a href="#endgame">Puzzles</a><a href="#playout">Play it out</a></div>
+        <label class="pick">Theme <select id="t-theme"></select></label>
+        <div id="t-message" aria-live="polite"></div>
+        <div class="actions">
+          <button id="t-next" type="button" class="primary" hidden>Next puzzle</button>
+          <button id="t-reveal" type="button" hidden>Show solution</button>
+          <button id="t-again" type="button" hidden>Play it again</button>
+        </div>
+        <div id="t-context" class="facts"></div>
+        <p id="t-counts" class="soft"></p>
+      </div>
+    </div>
+  </section>
+  <section id="view-playout" hidden>
+    <div class="table">
+      <div id="e-board" class="board"></div>
+      <div class="panel">
+        <div class="modes links endgame-tabs"><a href="#endgame">Puzzles</a><a href="#playout">Play it out</a></div>
+        <label class="pick">Ending <select id="e-pick"></select></label>
+        <div id="e-message" aria-live="polite"></div>
+        <div class="actions">
+          <button id="e-next" type="button" class="primary" hidden>Next ending</button>
+          <button id="e-back" type="button" class="primary" hidden>Take it back</button>
+          <button id="e-on" type="button" hidden>Play on</button>
+          <button id="e-hint" type="button" hidden>Show best move</button>
+          <button id="e-restart" type="button" hidden>Start over</button>
+        </div>
+        <div id="e-context" class="facts"></div>
+        <p id="e-counts" class="soft"></p>
+      </div>
+    </div>
+  </section>
+  <section id="view-squares" hidden>
+    <div class="table">
+      <div id="s-board" class="board"></div>
+      <div class="panel">
+        <div id="s-message" aria-live="polite"></div>
+        <p id="s-count" class="soft"></p>
+        <div class="actions"><button id="s-next" type="button" class="primary" hidden>Another round</button></div>
+        <label class="tick"><input type="checkbox" id="s-edge"> Show the letters and numbers on the board</label>
+      </div>
+    </div>
+  </section>
+  <section id="view-puzzles" hidden>
+    <div class="table">
+      <div id="board" class="board"></div>
+      <div class="panel">
+        <div class="modes" role="group" aria-label="Puzzle mode">
+          <button id="mode-normal" type="button">Puzzles</button>
+          <button id="mode-check" type="button">Blunder check</button>
+        </div>
+        <div id="message" aria-live="polite"></div>
+        <form id="checklist" hidden>
+          <p>Look for each of these on the board, then play your move to see if it's right. Tick a box to see what's there.</p>
+          <div class="checks">
+            <fieldset><legend>Yours</legend>
+              <label><input type="checkbox" name="mine" value="checks"> Checks</label>
+              <label><input type="checkbox" name="mine" value="captures"> Captures</label>
+              <label><input type="checkbox" name="mine" value="threats"> Threats</label></fieldset>
+            <fieldset><legend>Theirs</legend>
+              <label><input type="checkbox" name="theirs" value="checks"> Checks</label>
+              <label><input type="checkbox" name="theirs" value="captures"> Captures</label>
+              <label><input type="checkbox" name="theirs" value="threats"> Threats</label></fieldset>
+          </div>
+          <p id="found" aria-live="polite"></p>
+        </form>
+        <div class="actions">
+          <button id="next" type="button" class="primary" hidden>Next puzzle</button>
+          <button id="reveal" type="button">Show solution</button>
+          <button id="again" type="button" hidden>Play it again</button>
+        </div>
+        <div id="context" class="facts"></div>
+        <details id="filters">
+          <summary>Filter puzzles <span id="filter-count"></span></summary>
+          <div class="filters">
+            <label>Phase <select id="f-phase"><option value="">All</option><option value="opening">Opening (to move 15)</option><option value="middlegame">Middlegame (16–30)</option><option value="late">Late (31+)</option></select></label>
+            <label>Opening <select id="f-family"><option value="">All</option></select></label>
+            <label>Colour <select id="f-side"><option value="">Both</option><option value="w">White</option><option value="b">Black</option></select></label>
+            <label class="tick"><input type="checkbox" id="f-missed"> Only positions I was winning</label>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+  <section id="view-games" hidden>
+    <div class="modes links home-tabs"><a href="#today">Session</a><a href="#games">My games</a></div>
+    <h2>My games</h2>
+    <p id="d-asof" class="soft"></p>
+    <dl id="d-tiles"></dl>
+    <h3>Rating</h3>
+    <div id="d-rating" class="chart"></div>
+    <h3>Results by opening</h3>
+    <p>Rated rapid. "Against expected" compares your score with what both ratings predicted, in percentage points. Weakest lines first. Under 20 games is only a rough guide.</p>
+    <div id="d-period" class="modes"><button type="button" value="recent">Last 90 days</button><button type="button" value="all">All time</button></div>
+    <table id="d-lines" class="numbers"></table>
+    <div class="pair">
+      <div><h3>Blunders per game</h3><p id="d-months-note"></p><div id="d-months" class="chart"></div></div>
+      <div><h3>Blunders per 100 moves, by phase</h3><p>A blunder is a move that loses 20 or more points of winning chances.</p><div id="d-phases" class="chart"></div></div>
+      <div><h3>First blunder in your losses, by move</h3><p id="d-first-note"></p><div id="d-first" class="chart"></div></div>
+      <div><h3>Blunders per 100 moves, by minutes left</h3><p id="d-clock-note"></p><div id="d-clock" class="chart"></div></div>
+    </div>
+  </section>
+  <section id="view-today" hidden>
+    <div class="modes links home-tabs"><a href="#today">Session</a><a href="#games">My games</a></div>
+    <h2 id="today-title">Today</h2>
+    <p id="today-lead"></p>
+    <ol id="steps"></ol>
+    <button id="today-go" type="button" class="primary">Start</button>
+    <h3>Board</h3>
+    <label class="tick"><input type="checkbox" id="dots"> Show dots where a piece can move</label>
+    <h3>Progress</h3>
+    <dl id="stats"></dl>
+    <h3>Openings</h3>
+    <div id="sections"></div>
+    <h3>Middlegame and endgame</h3>
+    <div id="levels"></div>
+    <h3>Move it between devices</h3>
+    <p>Progress is saved in this browser only. Export a file here and import it on your other device. Importing adds to what's there, it doesn't replace it.</p>
+    <div class="actions">
+      <button id="export" type="button">Export progress</button>
+      <button id="import" type="button">Import progress</button>
+      <input id="import-file" type="file" accept="application/json,.json" hidden>
+    </div>
+    <p id="import-result" role="status"></p>
+  </section>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

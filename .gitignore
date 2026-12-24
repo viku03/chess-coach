@@ -1,0 +1,17 @@
+.lichess_token
+# Personal: who the default player is, and notes for AI tools
+.username
+data/cache/
+__pycache__/
+.venv/
+nginx/run/
+.ngrok_auth
+data/*.log
+data/*.partial
+.DS_Store
+# Other players' games and builds (./setup.sh) stay on this Mac
+players/
+# One player's own data, if they keep it here
+data/*
+!data/tactics.json
+app/data/
