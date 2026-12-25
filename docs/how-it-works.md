@@ -9,7 +9,7 @@ Each player is built by `setup.sh` into `players/<username>/`, which is never co
 ## What's in it
 | Part | Where it comes from |
 |---|---|
-| Opening trainer (spaced repetition: Learn, Drill, Review, Weak spots first) | The player's own repertoire choices + Lichess explorer + Stockfish (`build_repertoire.py`) |
+| Opening trainer (spaced repetition: Learn, Drill, Review due, Weak spots, Repeat known) | The player's own repertoire choices + Lichess explorer + Stockfish (`build_repertoire.py`) |
 | Blunder puzzles | Positions from their games where Stockfish finds one clear better move (`tools/build_puzzles.py`) |
 | Middlegame and endgame puzzles | Lichess puzzle database, CC0 (`tools/build_tactics.py`, shared by every player) |
 | Endgames to play out | 7 essentials checked against the Lichess tablebase + endings from their games (`tools/build_endings.py`) |

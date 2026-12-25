@@ -5,6 +5,7 @@ import {Arrows, ARROW_TYPE} from "../vendor/cm-chessboard/src/extensions/arrows/
 import {PromotionDialog} from "../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js"
 import {Chess} from "../vendor/chess.js/chess.js"
 import {state} from "./ui.js"
+import {dotsOn} from "./store.js"
 
 const RIGHT = {class: "marker-right", slice: "markerSquare"}, WRONG = {class: "marker-wrong", slice: "markerSquare"}
 const still = matchMedia("(prefers-reduced-motion: reduce)")
@@ -40,7 +41,7 @@ export class Board {
     // Show where the picked-up piece can go, or with the dots switched off, only which piece it is.
     hints(square, moves) {
         this.clearHints()
-        if (state.progress.settings.dots !== false) this.b.addLegalMovesMarkers(moves)
+        if (dotsOn(state.progress.settings)) this.b.addLegalMovesMarkers(moves)
         else if (moves.length) this.b.addMarker(MARKER_TYPE.frame, square)
     }
 

@@ -21,6 +21,12 @@ test("moves learned today come straight up for review, and grading them complete
     for (let i = 0; i < 10; i++) grade(p, "r" + i, true, T - 500)
     assert.ok(by(p).review.complete)
 })
+test("extra practice doesn't tick off reviews that are still waiting", () => {
+    const p = empty(); for (let i = 0; i < 40; i++) learn(p, "r" + i, T - 3 * DAY)
+    for (let i = 0; i < 40; i++) p.cards["r" + i].due = i < 35 ? T + DAY : T - 1
+    for (let i = 0; i < 35; i++) grade(p, "r" + i, true, T - 500, true)
+    assert.equal(by(p).review.done, 0); assert.ok(!by(p).review.complete)
+})
 test("a big review pile stops new moves", () => {
     const p = empty(); for (let i = 0; i < 40; i++) learn(p, "r" + i, T - 3 * DAY)
     assert.equal(by(p).learn.goal, 0); assert.equal(by(p).review.goal, GOALS.review)

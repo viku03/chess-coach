@@ -1,11 +1,12 @@
 import {Chess} from "../vendor/chess.js/chess.js"
 import {Board} from "./board.js"
 import {toMove, evalText} from "./puzzle.js"
-import {isCard, cards, tally, grade, learn, want, needs, reply, dueCards, status} from "./rep.js"
+import {isCard, cards, tally, grade, learn, want, wantRepeat, needs, reply, dueCards, status} from "./rep.js"
 import {$, el, wait, colour, state, change, saveSettings, sayIn} from "./ui.js"
 
-const MODES = {learn: "Learn", drill: "Drill", review: "Review due", weak: "Weak spots"}
+const MODES = {learn: "Learn", drill: "Drill", review: "Review due", weak: "Weak spots", repeat: "Repeat known"}
 let rep = null, board, turn = 0, mode = "learn", sec = ""
+let run = new Map()     // Repeat known: right answers in a row per move, since the mode was opened
 let cur = null      // {side, nodes, i, need, missed, played}
 
 const say = (tone, title, ...lines) => sayIn($("r-message"), tone, title, ...lines)
@@ -70,8 +71,8 @@ const show = (n, animated = true) => board.show(n.fen, cur.side, n.last, animate
 
 function startLine() {
     const now = Date.now(), p = state.progress
-    const wantOf = n => (!sec || n.sec === sec) ? want(mode, n, p.cards[n.id], now) : 0
-    const sides = ["w", "b"].map(s => ({side: s, nodes: rep[s], need: needs(rep[s], wantOf)})).map(x => ({...x, total: x.need(0)}))
+    const wantOf = n => (!sec || n.sec === sec) ? (mode === "repeat" ? wantRepeat(p.cards[n.id], run.get(n.id)) : want(mode, n, p.cards[n.id], now)) : 0
+    const sides = ["w", "b"].map(s => ({side: s, nodes: rep[s], need: needs(rep[s], wantOf, mode === "repeat")})).map(x => ({...x, total: x.need(0)}))
     const total = sides[0].total + sides[1].total
     if (!total) return null
     const pick = Math.random() * total < sides[0].total ? sides[0] : sides[1]
@@ -98,6 +99,7 @@ function empty() {
     say("", "Nothing to do here right now",
         mode === "learn" ? "You've seen every move in this selection. Switch to Drill or Review due."
             : mode === "weak" ? "Your weak lines are up to date. Come back when they're due, or use Drill."
+                : mode === "repeat" ? "You haven't learned any moves here yet. Start with Learn."
                 : `No moves are due.${t.new ? ` ${t.new} are still new, so use Learn.` : ""}`)
 }
 
@@ -118,7 +120,7 @@ async function advance(mine) {
         if (isCard(n)) {
             const s = status(state.progress.cards[n.id], Date.now())
             const inSection = !sec || n.sec === sec
-            const skip = !inSection || (mode === "weak" && !n.weak) || (mode === "learn" && s !== "new")
+            const skip = !inSection || (mode === "weak" && !n.weak) || (mode === "learn" && s !== "new") || (mode === "repeat" && s === "new")
             if (!skip) {
                 if (mode === "learn" || (mode === "weak" && s === "new")) return teach(n, mine)
                 return ask(n, mine)
@@ -126,7 +128,7 @@ async function advance(mine) {
             if (!(cur.need(cur.i) > 0)) return endLine()
             if (!await playOurs(n, mine, 250)) return
         } else {
-            const r = n.replies && n.replies.length ? reply(n, cur.need, Math.random()) : null
+            const r = n.replies && n.replies.length ? reply(n, cur.need, Math.random(), mode === "repeat") : null
             if (!r) return endLine()
             await wait(cur.asked + cur.taught ? 250 : 120)
             if (mine !== turn) return
@@ -185,7 +187,8 @@ function ask(n, mine) {
         first = false
         cur.asked++
         if (!ok) cur.missed++
-        change(p => grade(p, n.id, ok, Date.now()))
+        run.set(n.id, ok ? Math.max(0, run.get(n.id) || 0) + 1 : -1)
+        change(p => grade(p, n.id, ok, Date.now(), mode === "repeat"))
         counts()
     }
     const miss = async title => {
@@ -225,7 +228,8 @@ function endLine() {
     const n = cur.lastCard
     const tried = cur.asked ? `${cur.asked - cur.missed} of ${cur.asked} right. ` : ""
     const idea = n && n.pv.split(/\s+/).length > 2 ? `Stockfish's idea from here: ${n.pv}.` : null
-    say(cur.missed ? "" : "good", "Out of book", `${tried}${cur.taught ? `${cur.taught} new move${cur.taught > 1 ? "s" : ""} learned. ` : ""}${n ? `You're at ${evalText(n.cp)}.` : ""}`,
+    const more = mode === "repeat" && cur.nodes[cur.i]      // the book goes on, but he hasn't learned it yet
+    say(cur.missed ? "" : "good", more ? "That's as far as you've learned" : "Out of book", `${tried}${cur.taught ? `${cur.taught} new move${cur.taught > 1 ? "s" : ""} learned. ` : ""}${n ? `You're at ${evalText(n.cp)}.` : ""}`,
         idea && el("p", {className: "line", textContent: idea}))
     $("r-next").textContent = "Next line"
     buttons("r-next")
@@ -259,6 +263,7 @@ export function openRep(wanted) {
     const apply = () => {
         bs.forEach((b, i) => b.setAttribute("aria-pressed", Object.keys(MODES)[i] === mode))
         saveSettings({rep: {mode, sec}})
+        run = new Map()
         counts()
         begin()
     }

@@ -17,14 +17,23 @@ export function tally(list, progress, now) {
 }
 
 // Grade a move. Getting a card right before it is due proves little, so the schedule stays as it is.
-export function grade(p, id, ok, now) {
-    p.log.push([now, id, ok ? 1 : 0])
+// extra: free practice. Unless the move was due, the attempt is marked so it doesn't count towards today's reviews.
+export function grade(p, id, ok, now, extra = false) {
+    p.log.push(extra && !isDue(p.cards[id], now) ? [now, id, ok ? 1 : 0, 1] : [now, id, ok ? 1 : 0])
     if (!ok || !p.cards[id] || isDue(p.cards[id], now)) p.cards[id] = review(p.cards[id], ok, now)
 }
 
 // Seeing a move in Learn puts it in the queue to be tested straight away.
 export function learn(p, id, now) {
     if (!p.cards[id]) p.cards[id] = {ef: 2.5, ivl: 0, reps: 0, lapses: 0, due: now, last: now, born: now}
+}
+
+// Repeat mode: every learned move, over and over. Moves he tends to miss come up most, and
+// run (id -> right in a row since he opened the mode, -1 after a miss) moves on from the ones he's just got right.
+export function wantRepeat(card, run = 0) {
+    if (!card) return 0
+    const shaky = 1 + (card.lapses || 0) + 10 * Math.max(0, 2.5 - (card.ef ?? 2.5))
+    return shaky * (run < 0 ? 4 : 1 / (1 + run) ** 2)
 }
 
 // How much each card wants training, per mode. 0 = no reason to go there.
@@ -36,14 +45,15 @@ export function want(mode, n, card, now) {
 }
 
 // For every position: how much is wanted from here on, weighted by how often opponents go there.
-export function needs(nodes, wantOf) {
+// even: ignore how often, so rare lines come up as much as common ones.
+export function needs(nodes, wantOf, even = false) {
     const memo = new Map(), open = new Set()
     const go = i => {
         if (i === null || i === undefined || open.has(i)) return 0
         if (memo.has(i)) return memo.get(i)
         open.add(i)
         const n = nodes[i]
-        const v = isCard(n) ? wantOf(n) + go(n.next) : (n.replies || []).reduce((t, r) => t + r[2] * go(r[3]), 0)
+        const v = isCard(n) ? wantOf(n) + go(n.next) : (n.replies || []).reduce((t, r) => t + (even ? 1 : r[2]) * go(r[3]), 0)
         open.delete(i)
         memo.set(i, v)
         return v
@@ -52,8 +62,8 @@ export function needs(nodes, wantOf) {
 }
 
 // The opponent's reply: club frequency times how much training waits behind it.
-export function reply(node, need, random) {
-    const w = node.replies.map(r => r[2] * need(r[3]))
+export function reply(node, need, random, even = false) {
+    const w = node.replies.map(r => (even ? 1 : r[2]) * need(r[3]))
     const total = w.reduce((a, b) => a + b, 0)
     if (!total) return null
     let x = random * total

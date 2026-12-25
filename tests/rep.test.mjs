@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import {existsSync, readFileSync} from "node:fs"
-import {grade, learn, want, needs, reply, status, isCard} from "../app/js/rep.js"
+import {grade, learn, want, wantRepeat, needs, reply, status, isCard} from "../app/js/rep.js"
 import {empty} from "../app/js/store.js"
 import {DAY} from "../app/js/srs.js"
 import {Chess} from "../app/vendor/chess.js/chess.js"
@@ -22,6 +22,23 @@ test("what each mode wants", () => {
     assert.deepEqual([want("learn", {}, undefined, T), want("learn", {}, due, T)], [1, 0])
     assert.deepEqual([want("weak", {}, due, T), want("weak", {weak: 1}, due, T), want("weak", {weak: 1}, known, T)], [0, 1, 0])
     assert.ok(want("drill", {}, due, T) > want("drill", {}, undefined, T)); assert.ok(want("drill", {}, known, T) > 0)
+})
+test("repeat asks learned moves only, shaky and just-missed ones most", () => {
+    assert.equal(wantRepeat(undefined), 0)
+    const solid = {ef: 2.6, lapses: 0}, shaky = {ef: 2.3, lapses: 1}
+    assert.ok(wantRepeat(solid) > 0); assert.ok(wantRepeat(shaky) > 2 * wantRepeat(solid))
+    assert.ok(wantRepeat(solid, -1) > wantRepeat(solid)); assert.ok(wantRepeat(shaky, 3) < wantRepeat(solid))
+})
+test("repeat gives rare lines the same chance as common ones", () => {
+    const nodes = [opp([.99, 1], [.01, 2]), card("a", null), card("b", null)], need = needs(nodes, () => 1, true)
+    assert.equal(reply(nodes[0], need, .4, true)[3], 1); assert.equal(reply(nodes[0], need, .6, true)[3], 2)
+})
+test("practising a move early never moves its schedule, but a miss brings it back", () => {
+    const p = empty(); learn(p, "r1", T); grade(p, "r1", true, T, true)
+    assert.equal(p.log[0].length, 3)                    // it was due, so it's a real review
+    const before = {...p.cards.r1}; grade(p, "r1", true, T + 5, true)
+    assert.deepEqual(p.cards.r1, before); assert.equal(p.log[1][3], 1)
+    grade(p, "r1", false, T + 6, true); assert.ok(p.cards.r1.due < T + DAY)
 })
 test("replies follow frequency times need, and never lead nowhere", () => {
     const nodes = [opp([.9, 1], [.1, 2]), card("a", null), card("b", null)]

@@ -10,7 +10,7 @@ export const dayStart = now => new Date(now).setHours(0, 0, 0, 0)
 // ids: {openings, blunders, middlegame, endgame}, each a Set of ids
 export function steps(progress, ids, now) {
     const from = dayStart(now), today = progress.log.filter(e => e[0] >= from && e[0] <= now)
-    const count = set => today.filter(e => set.has(e[1])).length
+    const count = set => today.filter(e => set.has(e[1]) && !e[3]).length      // e[3]: extra practice
     let due = 0, backlog = 0, born = 0, unseen = 0
     for (const id of ids.openings) {
         const c = progress.cards[id]

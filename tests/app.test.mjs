@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import {readFileSync} from "node:fs"
 import {review, isDue, DAY} from "../app/js/srs.js"
-import {empty, record, merge, validate, playerOf} from "../app/js/store.js"
+import {empty, record, merge, validate, playerOf, dotsOn} from "../app/js/store.js"
 import {PuzzleRun, pickNext, forcing, evalText, matches} from "../app/js/puzzle.js"
 
 const T = 1_800_000_000_000
@@ -65,6 +65,9 @@ test("the blunder check never locks the board: he can move without ticking anyth
     const start = js.slice(js.indexOf("async function start("), js.indexOf("const ask ="))
     assert.match(start, /if \(mine === turn\) ask\(\)/)
     assert.doesNotMatch(js, /unlocked/)
+})
+test("move dots are off until he switches them on", () => {
+    assert.equal(dotsOn({}), false); assert.equal(dotsOn({dots: false}), false); assert.equal(dotsOn({dots: true}), true)
 })
 test("threats: Nd5 hits the queen in his Vienna game, but a move that just hangs the piece isn't one", () => {
     const f = forcing("r1b1k1nr/ppp1q2p/2np1pp1/2b1p3/2B1P3/2NP1Q2/PPP1NPPP/R1B1K2R w KQkq - 1 8")

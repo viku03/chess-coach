@@ -7,6 +7,9 @@ const PLAYER = playerOf(globalThis.location?.pathname)
 const KEY = "chess-coach-progress" + (PLAYER ? ":" + PLAYER : "")
 export const empty = () => ({app: "chess-coach", v: 1, cards: {}, seen: {}, log: [], settings: {}})
 
+// Dots on the squares a piece can go to: off unless switched on.
+export const dotsOn = settings => settings.dots === true
+
 // cards: spaced-repetition state. seen: {id: 1 solved first try | 0 failed} from the latest attempt.
 // log: [time, id, ok] for every attempt, used for accuracy and streaks.
 export function record(p, id, ok, now, alwaysCard = false) {

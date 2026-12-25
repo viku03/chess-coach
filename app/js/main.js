@@ -1,4 +1,4 @@
-import {save, record, merge, validate, playerOf} from "./store.js"
+import {save, record, merge, validate, playerOf, dotsOn} from "./store.js"
 import {isDue} from "./srs.js"
 import {PuzzleRun, forcing, matches, pickNext, evalText} from "./puzzle.js"
 import {Board} from "./board.js"
@@ -292,7 +292,7 @@ function showProgress() {
     }))
 }
 
-$("dots").checked = state.progress.settings.dots !== false
+$("dots").checked = dotsOn(state.progress.settings)
 $("dots").onchange = e => saveSettings({dots: e.target.checked})
 
 $("export").onclick = () => {
