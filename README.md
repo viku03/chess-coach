@@ -12,6 +12,8 @@ A free chess trainer that runs on your Mac and is built from **your own chess.co
 
 It only reads your public games. It never asks for your chess.com password, and it can't change anything on your account.
 
+**New here?** Start with [Set it up](#set-it-up). **Already set up?** Go to [Run the app](#run-the-app).
+
 ## What you need
 - A **Mac**. It hasn't been tested on Windows or Linux.
 - A **chess.com account** with some games on it. The more you've played, the better it works.
@@ -53,19 +55,22 @@ Treat it like a password: don't send it to anyone.
 3. When it asks for your Lichess token, paste it and press **Enter**. Nothing shows here either.
 4. Leave it running until it says **Done!** It takes about 5 to 15 minutes, depending on your Mac.
 
-### Step 5: Open it
-```bash
-bash start.sh YOUR_USERNAME
-```
-Your browser opens with your trainer. On the **Today** tab, press **Start**.
+That's the setup finished. You only do it once.
 
-Keep the Terminal window open while you train. When you're finished, click on it and press **Ctrl + C**.
+## Run the app
+Do this every time you want to train:
 
-## Next time
-Open Terminal, go to the folder as in step 4 (`cd`, space, drag the folder in, **Enter**), then:
-```bash
-bash start.sh YOUR_USERNAME
-```
+1. Open **Terminal** (**Cmd + Space**, type `Terminal`, press **Enter**).
+2. Type `cd` and then a **space**, drag the Chess Coach folder into the window, and press **Enter**. If you've just finished the setup, you're already in the folder, so skip this.
+3. Paste this with your own username, and press **Enter**:
+   ```bash
+   bash start.sh YOUR_USERNAME
+   ```
+4. Your browser opens with your trainer. On the **Today** tab, press **Start**.
+
+**Keep the Terminal window open while you train.** If you close the browser tab by accident, go to `http://localhost:8765/p/YOUR_USERNAME/` (your username in small letters) to get back.
+
+**To stop the app**, click on the Terminal window and press **Ctrl + C**. Your progress stays saved.
 
 ## Get the full version
 The quick build only covers a small part of your openings and your last 30 games. If you like it, run the full build:
@@ -91,7 +96,7 @@ Your progress is saved in the browser you train in, so **always use the same bro
 | `chess.com has no player with that username` | Check the spelling. Use your username, not your display name or email. |
 | Lichess refuses your token | Make a new one (step 3), run `rm .lichess_token`, then run setup again. |
 | `Setup stopped early` | Run the same line again. It carries on from where it stopped. |
-| The page won't open | Check that Terminal is still open and running `start.sh`. |
+| The page won't open | The app isn't running. Follow [Run the app](#run-the-app) again. |
 | It asks whose trainer to open | Type your chess.com username. |
 
 ## Good to know

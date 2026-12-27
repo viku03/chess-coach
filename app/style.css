@@ -23,7 +23,7 @@ nav { display: flex; gap: 4px; }
 nav a { color: #fff; text-decoration: none; padding: 10px 12px; border-radius: 6px; }
 nav a[aria-current] { background: #fff; color: #0f4c5f; font-weight: 600; }
 main { max-width: 1180px; margin: 0 auto; padding: 20px max(16px, 3vw) 48px; }
-.table { display: grid; grid-template-columns: minmax(0, min(calc(100vh - 100px), 660px)) minmax(0, 1fr); gap: 28px; align-items: start; }
+.table { --board: min(calc(100vh - 100px), 660px); display: grid; grid-template-columns: minmax(0, var(--board)) minmax(0, 1fr); gap: 28px; align-items: start; }
 .board { width: 100%; aspect-ratio: 1; touch-action: manipulation; }
 .panel { display: grid; gap: 16px; }
 h2 { font-size: 24px; line-height: 1.2; margin: 0 0 4px; text-wrap: balance; }
@@ -100,7 +100,7 @@ tr.ours th, tr.ours td { font-weight: 700; color: var(--good); }
 .cm-chessboard.coach .markers .marker.marker-square { fill: #f0b429; opacity: .45; }
 
 /* the session strip takes some height, so the board shrinks to keep its bottom row on screen */
-@media (min-width: 801px) { #session:not([hidden]) ~ main .table { grid-template-columns: minmax(0, min(calc(100vh - 150px), 660px)) minmax(0, 1fr); } }
+@media (min-width: 801px) { #session:not([hidden]) ~ main .table { --board: min(calc(100vh - 150px), 660px); } }
 @media (max-width: 800px) {
   main { padding-top: 12px; }
   .table { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -175,3 +175,31 @@ td.vs { display: table-cell; white-space: nowrap; }
 .gauge i.under { left: auto; right: calc(50% + 1px); background: var(--two); border-radius: 4px 0 0 4px; }
 .vs span { display: inline-block; width: 56px; }
 @media (max-width: 560px) { .vs { width: 34%; } .gauge { width: calc(100% - 50px); } .vs span { width: 48px; } .numbers th, .numbers td { padding-right: 6px; } }
+/* The counter beside each board: under the panel, or in its own column when the window is wide enough */
+.side { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
+.side h3, .side h4 { margin: 0; }
+.side h4 { padding: 12px 0 4px; font-size: 15px; }
+.side-rows { max-height: min(60vh, 540px); overflow-y: auto; font-size: 15px; }
+.side ul { list-style: none; margin: 0; padding: 0; }
+.side li { border-bottom: 1px solid var(--line); }
+.side li > * { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 6px; width: 100%; padding: 7px 4px; text-align: left; }
+.side li.count > * { grid-template-columns: minmax(0, 1fr) max-content; gap: 5px 12px; }
+.side li button { min-height: 0; border: 0; border-radius: 0; background: none; }
+.side li button:hover, .side li button[aria-current] { background: var(--panel); }
+.side li button[aria-current] { font-weight: 600; }
+.side li button:focus-visible { outline-offset: -3px; }
+.side .count .bar { grid-column: 1 / -1; height: 5px; }
+.side .n { color: var(--soft); font-variant-numeric: tabular-nums; }
+.side .done .mark, .side .done .n { color: var(--good); }
+.side .missed .mark, .side b.miss { color: var(--bad); }
+.side b { color: var(--petrol); }
+@media (min-width: 801px) {
+  .table:has(> .side:not([hidden])) { grid-template-rows: auto 1fr; }
+  .table:has(> .side:not([hidden])) > .board { grid-row: 1 / span 2; }
+}
+@media (min-width: 1340px) {
+  main:has(> section:not([hidden]) > .table) { max-width: 1500px; }
+  .table:has(> .side:not([hidden])) { grid-template-columns: minmax(0, var(--board)) minmax(0, 1fr) 320px; grid-template-rows: auto; }
+  .table:has(> .side:not([hidden])) > .board { grid-row: auto; }
+  .side { border-top: 0; padding-top: 0; }
+}

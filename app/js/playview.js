@@ -5,6 +5,7 @@ import {toMove, evalText} from "./puzzle.js"
 import {record} from "./store.js"
 import {isDue} from "./srs.js"
 import {outcome, decisive, slipped, nextEnding, HOLD_MOVES} from "./playout.js"
+import {sideList, markRow} from "./side.js"
 import {$, el, colour, state, change, sayIn} from "./ui.js"
 
 let list = [], board, engine = null, cur = null, turn = 0
@@ -27,7 +28,10 @@ const task = e => e.goal === "hold" ? `Hold the draw as ${colour(e.side)}. ${HOL
 
 function counts() {
     const p = state.progress, now = Date.now()
-    $("e-counts").textContent = `${list.filter(e => p.seen[e.id] === 1).length} of ${list.length} done cleanly, ${list.filter(e => isDue(p.cards[e.id], now)).length} to try again.`
+    const clean = list.filter(e => p.seen[e.id] === 1).length
+    const row = e => markRow({state: p.seen[e.id] === 1 ? "done" : e.id in p.seen ? "missed" : "left", parts: [title(e)], onclick: () => start(e), current: cur && cur.e === e})
+    sideList($("e-side"), {title: "Endings", done: clean, total: list.length, text: `${clean} of ${list.length} done cleanly, ${list.filter(e => isDue(p.cards[e.id], now)).length} due for another try.`,
+        groups: [{name: "Essentials", rows: list.filter(e => e.name).map(row)}, {name: "From your games", rows: list.filter(e => !e.name).map(row)}]})
     for (const o of $("e-pick").options) {
         const e = list.find(x => x.id === o.value)
         if (e) o.textContent = (p.seen[e.id] === 1 ? "✓ " : "") + title(e)
@@ -38,6 +42,7 @@ async function start(e) {
     const mine = ++turn
     cur = {e, chess: new Chess(e.fen), moves: [], cps: [], slips: 0, warned: false, recorded: false, hinted: false}
     $("e-pick").value = e.id
+    counts()
     board.lock()
     buttons()
     say("", title(e), "Loading the engine…")

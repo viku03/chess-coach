@@ -3,6 +3,7 @@ import {PuzzleRun, evalText} from "./puzzle.js"
 import {record} from "./store.js"
 import {isDue} from "./srs.js"
 import {firstTries, level, themeStats, weakest, pickTactic} from "./tactics.js"
+import {sideList, countRow} from "./side.js"
 import {$, el, wait, colour, state, change, saveSettings, sayIn} from "./ui.js"
 
 const OWN_SHARE = 0.2       // middlegame: how often one of his own blunders comes up
@@ -26,10 +27,20 @@ const say = (...a) => sayIn($("t-message"), ...a)
 const buttons = (...on) => { for (const id of ["t-next", "t-reveal", "t-again"]) $(id).hidden = !on.includes(id) }
 
 function counts() {
-    const now = Date.now(), p = state.progress, pool = data[phase].filter(x => !theme[phase] || x.themes.includes(theme[phase]))
-    const s = summary(phase), due = pool.filter(x => isDue(p.cards[x.id], now)).length
-    $("t-counts").textContent = `Your ${TITLE[phase].toLowerCase()} level: ${s.tried < 10 ? `${s.level} (still settling)` : s.level}. ` +
-        `${pool.filter(x => !(x.id in p.seen)).length.toLocaleString()} new, ${due} to review.`
+    const now = Date.now(), p = state.progress, all = data[phase], of = t => all.filter(x => !t || x.themes.includes(t))
+    const tried = l => l.filter(x => x.id in p.seen).length, pool = of(theme[phase]), s = summary(phase)
+    $("t-counts").textContent = `Your ${TITLE[phase].toLowerCase()} level: ${s.tried < 10 ? `${s.level} (still settling)` : s.level}.`
+    const row = (name, t) => countRow({name, done: tried(of(t)), total: of(t).length, onclick: () => pickTheme(t), current: theme[phase] === t})
+    sideList($("t-side"), {title: "Puzzles tried", done: tried(pool), total: pool.length,
+        text: `${tried(pool).toLocaleString()} of ${pool.length.toLocaleString()}${theme[phase] ? ` in ${theme[phase]}` : ""}, ${pool.filter(x => isDue(p.cards[x.id], now)).length} to review.`,
+        groups: [{rows: [row("All themes, mixed", ""), ...data.themes[phase].map(t => row(t, t))]}]})
+}
+
+function pickTheme(t) {
+    $("t-theme").value = theme[phase] = t
+    saveSettings({theme: {...theme}})
+    counts()
+    next()
 }
 
 function choose() {
@@ -135,12 +146,7 @@ export function openTactics(ph) {
         $("t-next").onclick = next
         $("t-reveal").onclick = reveal
         $("t-again").onclick = () => start(run.p, "again")
-        $("t-theme").onchange = e => {
-            theme[phase] = e.target.value
-            saveSettings({theme: {...theme}})
-            counts()
-            next()
-        }
+        $("t-theme").onchange = e => pickTheme(e.target.value)
     }
     if (phase === ph) return counts()
     phase = ph

@@ -26,6 +26,9 @@ export function pickSquare(progress, side, random = Math.random) {
     return pool.at(-1)[0]
 }
 
+// Squares he got right the last time he was asked, from one side.
+export const squaresKnown = (progress, side) => ALL.filter(s => progress.seen[squareId(side, s)] === 1).length
+
 // The round just finished: how many were right, and which to look at again.
 export function lastRound(log) {
     const l = log.filter(e => isSquare(e[1])).slice(-ROUND)

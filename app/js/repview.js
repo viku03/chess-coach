@@ -1,12 +1,13 @@
 import {Chess} from "../vendor/chess.js/chess.js"
 import {Board} from "./board.js"
 import {toMove, evalText} from "./puzzle.js"
-import {isCard, cards, tally, grade, learn, want, wantRepeat, needs, reply, dueCards, status} from "./rep.js"
+import {isCard, cards, tally, grade, learn, want, wantRepeat, linesOf, needs, reply, dueCards, status} from "./rep.js"
+import {sideList, countRow, markRow} from "./side.js"
 import {$, el, wait, colour, state, change, saveSettings, sayIn} from "./ui.js"
 
 const MODES = {learn: "Learn", drill: "Drill", review: "Review due", weak: "Weak spots", repeat: "Repeat known"}
 let rep = null, board, turn = 0, mode = "learn", sec = ""
-let run = new Map()     // Repeat known: right answers in a row per move, since the mode was opened
+let run = new Map()     // Repeat known: how each move went this round (see wantRepeat)
 let cur = null      // {side, nodes, i, need, missed, played}
 
 const say = (tone, title, ...lines) => sayIn($("r-message"), tone, title, ...lines)
@@ -27,9 +28,33 @@ export async function loadRep() {
 export const sectionTallies = now => Object.entries(rep.sections)
     .map(([id, name]) => ({name, t: tally(cards(rep, id), state.progress, now)})).filter(s => s.t.new + s.t.due + s.t.known)
 
+const TITLE = {learn: "What you've learned", drill: "What you've learned", review: "What you've learned", weak: "Your weak spots", repeat: "Lines you know"}
+const testing = () => mode !== "learn"       // his moves show as ? in the list, so it never gives an answer away
+
+function lineRow(l) {
+    const hide = m => m.mark && testing() && !(mode === "repeat" && m.mark === "done")
+    return markRow({state: l.state, parts: l.moves.flatMap((m, i) => [i % 2 ? " " : `${i ? " " : ""}${i / 2 + 1}. `,
+        hide(m) ? el("b", {className: m.mark === "missed" ? "miss" : "", title: m.mark === "missed" ? "Missed, coming back" : "", textContent: "?"})
+            : m.mark === "left" ? el("span", {className: "soft", textContent: m.san}) : m.san])})
+}
+
+// The list beside the board. Repeat known: how this round is going. Otherwise: how much of the selection he has learned.
 function counts() {
-    const t = tally(pool(), state.progress, Date.now())
-    $("r-counts").textContent = `${t.new} new, ${t.due} due, ${t.known} known${t.lapsed ? `, ${t.lapsed} slipped before` : ""}`
+    const now = Date.now(), p = state.progress, round = mode === "repeat"
+    const list = pool().filter(n => round ? p.cards[n.id] : mode !== "weak" || n.weak), t = tally(list, p, now)
+    const markOf = n => round ? {1: "done", "-1": "missed"}[run.get(n.id)] || "left" : p.cards[n.id] ? "done" : "left"
+    const done = list.filter(n => markOf(n) === "done").length, left = list.length - done
+    const names = Object.entries(rep.sections), byLine = round || sec
+    const lines = byLine ? linesOf(list, markOf) : []
+    const text = round ? (left ? `${done} of ${list.length} moves right, ${left} left` : `All ${list.length} moves right this round`)
+        : `${done.toLocaleString()} of ${list.length.toLocaleString()} moves` + (sec ? `, ${lines.filter(l => l.state === "done").length} of ${lines.length} lines` : "") +
+            `. ${t.due} due for review${t.lapsed ? `, ${t.lapsed} slipped before` : ""}.`
+    sideList($("r-side"), {title: TITLE[mode], done, total: list.length, text, groups: byLine
+        ? names.map(([id, name]) => ({name: !sec && name, rows: lines.filter(l => l.sec === id).map(lineRow)}))
+        : ["w", "b"].map(side => ({name: `As ${colour(side)}`, rows: names.filter(([id]) => id[0] === side).map(([id, name]) => {
+            const own = list.filter(n => n.sec === id)
+            return own.length && countRow({name, done: own.filter(n => p.cards[n.id]).length, total: own.length, onclick: () => pickSection(id)})
+        }).filter(Boolean)}))})
 }
 
 // ------------------------------------------------------------ what the app knows about one of our moves
@@ -86,7 +111,9 @@ async function begin() {
     buttons()
     if (mode === "review") return nextReview(mine)
     cur = startLine()
+    if (!cur && mode === "repeat" && [...run.values()].some(r => r > 0)) return roundDone()
     if (!cur) return empty()
+    counts()
     say("", `You're ${colour(cur.side)}`, "Playing up to the part you're training…")
     await show(cur.nodes[0], false)
     advance(mine, true)
@@ -101,6 +128,14 @@ function empty() {
             : mode === "weak" ? "Your weak lines are up to date. Come back when they're due, or use Drill."
                 : mode === "repeat" ? "You haven't learned any moves here yet. Start with Learn."
                 : `No moves are due.${t.new ? ` ${t.new} are still new, so use Learn.` : ""}`)
+}
+
+function roundDone() {
+    say("good", "Round done", "You got every move here right without help. Go again, or pick other lines.")
+    $("r-next").textContent = "Go again"
+    buttons("r-next")
+    run = new Map()         // the finished list stays on screen until he starts the next round
+    $("r-next").focus({preventScroll: true})
 }
 
 async function nextReview(mine) {
@@ -187,7 +222,7 @@ function ask(n, mine) {
         first = false
         cur.asked++
         if (!ok) cur.missed++
-        run.set(n.id, ok ? Math.max(0, run.get(n.id) || 0) + 1 : -1)
+        run.set(n.id, ok ? 1 : -1)
         change(p => grade(p, n.id, ok, Date.now(), mode === "repeat"))
         counts()
     }
@@ -228,8 +263,8 @@ function endLine() {
     const n = cur.lastCard
     const tried = cur.asked ? `${cur.asked - cur.missed} of ${cur.asked} right. ` : ""
     const idea = n && n.pv.split(/\s+/).length > 2 ? `Stockfish's idea from here: ${n.pv}.` : null
-    const more = mode === "repeat" && cur.nodes[cur.i]      // the book goes on, but he hasn't learned it yet
-    say(cur.missed ? "" : "good", more ? "That's as far as you've learned" : "Out of book", `${tried}${cur.taught ? `${cur.taught} new move${cur.taught > 1 ? "s" : ""} learned. ` : ""}${n ? `You're at ${evalText(n.cp)}.` : ""}`,
+    const more = mode === "repeat" && cur.nodes[cur.i]      // the book goes on, but there's nothing left to ask there
+    say(cur.missed ? "" : "good", more ? "Line done" : "Out of book", `${tried}${cur.taught ? `${cur.taught} new move${cur.taught > 1 ? "s" : ""} learned. ` : ""}${n ? `You're at ${evalText(n.cp)}.` : ""}`,
         idea && el("p", {className: "line", textContent: idea}))
     $("r-next").textContent = "Next line"
     buttons("r-next")
@@ -238,6 +273,7 @@ function endLine() {
 
 // ------------------------------------------------------------ setup
 let applyMode = null
+const pickSection = id => { sec = $("r-section").value = id; applyMode() }
 export const repIds = () => new Set(cards(rep).map(n => n.id))
 
 // wanted: a training mode to switch to, over the whole repertoire (used by the daily session)

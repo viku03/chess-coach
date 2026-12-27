@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import {existsSync, readFileSync} from "node:fs"
-import {grade, learn, want, wantRepeat, needs, reply, status, isCard} from "../app/js/rep.js"
+import {grade, learn, want, wantRepeat, linesOf, needs, reply, status, isCard} from "../app/js/rep.js"
 import {empty} from "../app/js/store.js"
 import {DAY} from "../app/js/srs.js"
 import {Chess} from "../app/vendor/chess.js/chess.js"
@@ -27,7 +27,15 @@ test("repeat asks learned moves only, shaky and just-missed ones most", () => {
     assert.equal(wantRepeat(undefined), 0)
     const solid = {ef: 2.6, lapses: 0}, shaky = {ef: 2.3, lapses: 1}
     assert.ok(wantRepeat(solid) > 0); assert.ok(wantRepeat(shaky) > 2 * wantRepeat(solid))
-    assert.ok(wantRepeat(solid, -1) > wantRepeat(solid)); assert.ok(wantRepeat(shaky, 3) < wantRepeat(solid))
+    assert.ok(wantRepeat(solid, -1) > wantRepeat(solid)); assert.equal(wantRepeat(shaky, 1), 0)      // right: done for this round
+})
+test("the list of lines: what's done, missed and left, move by move", () => {
+    const n = (id, path, san) => ({id, path, san, sec: "w-c5"})
+    const list = [n("a", "e4 c5", "Nc3"), n("b", "e4 c5 Nc3 Nc6", "f4"), n("c", "e4 c5 Nc3 d6", "f4")]
+    const text = marks => linesOf(list, c => marks[c.id] || "left").map(l => l.state + ": " + l.moves.map(m => m.san + ({done: "+", missed: "!", left: "?"}[m.mark] || "")).join(" "))
+    assert.deepEqual(text({}), ["left: e4 c5 Nc3? Nc6 f4?", "left: e4 c5 Nc3? d6 f4?"])
+    assert.deepEqual(text({a: "done", b: "done", c: "missed"}), ["done: e4 c5 Nc3+ Nc6 f4+", "missed: e4 c5 Nc3+ d6 f4!"])
+    assert.deepEqual(text({a: "missed"}), ["left: e4 c5 Nc3! Nc6 f4?", "left: e4 c5 Nc3! d6 f4?"])     // a shared early miss doesn't mark every line
 })
 test("repeat gives rare lines the same chance as common ones", () => {
     const nodes = [opp([.99, 1], [.01, 2]), card("a", null), card("b", null)], need = needs(nodes, () => 1, true)

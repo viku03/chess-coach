@@ -6,6 +6,7 @@ import {$, el, wait, colour, state, change, saveSettings, sayIn} from "./ui.js"
 import {loadTactics, openTactics, setOwn, summary, tacticIds, tacticsReady} from "./tacticsview.js"
 import {loadEndings, openPlayout, endingsReady, endingIds} from "./playview.js"
 import {loadDashboard, openDashboard, dashboardReady} from "./dashview.js"
+import {sideList, countRow} from "./side.js"
 import {steps} from "./today.js"
 import {openSquares} from "./squaresview.js"
 import {loadRep, openRep, ready, repIds, sectionTallies} from "./repview.js"
@@ -162,6 +163,14 @@ function counts() {
     const due = pool.filter(p => isDue(state.progress.cards[p.id], now)).length
     const fresh = pool.filter(p => !(p.id in state.progress.seen)).length
     $("filter-count").textContent = `(${fresh} new, ${due} to review)`
+    const tried = l => l.filter(p => p.id in state.progress.seen).length, all = new Map(puzzles.map(p => [p.family, p.family_name]))
+    const row = (key, value, name) => {
+        const l = puzzles.filter(p => p[key] === value), current = filter()[key] === value
+        return countRow({name, done: tried(l), total: l.length, current, onclick: () => { const f = $("f-" + key); f.value = current ? "" : value; f.dispatchEvent(new Event("change", {bubbles: true})) }})
+    }
+    sideList($("b-side"), {title: "Blunders tried", done: tried(pool), total: pool.length, text: `${tried(pool)} of ${pool.length}, ${due} to review.`, groups: [
+        {name: "By phase", rows: [["opening", "Opening"], ["middlegame", "Middlegame"], ["late", "Late"]].map(([id, name]) => row("phase", id, name))},
+        {name: "By opening", rows: [...all].sort((a, b) => b[0].localeCompare(a[0])).map(([id, name]) => row("family", id, name))}]})
 }
 
 // Ticking a box draws every move of that kind, so he can compare it with what he spotted.

@@ -45,8 +45,8 @@
           <button id="r-show" type="button" hidden>Show the move</button>
         </div>
         <div id="r-context"></div>
-        <p id="r-counts" class="soft"></p>
       </div>
+      <aside id="r-side" class="side" aria-label="Openings progress" hidden></aside>
     </div>
   </section>
   <section id="view-tactics" hidden>
@@ -64,6 +64,7 @@
         <div id="t-context" class="facts"></div>
         <p id="t-counts" class="soft"></p>
       </div>
+      <aside id="t-side" class="side" aria-label="Puzzle progress" hidden></aside>
     </div>
   </section>
   <section id="view-playout" hidden>
@@ -81,8 +82,8 @@
           <button id="e-restart" type="button" hidden>Start over</button>
         </div>
         <div id="e-context" class="facts"></div>
-        <p id="e-counts" class="soft"></p>
       </div>
+      <aside id="e-side" class="side" aria-label="Endings progress" hidden></aside>
     </div>
   </section>
   <section id="view-squares" hidden>
@@ -94,6 +95,7 @@
         <div class="actions"><button id="s-next" type="button" class="primary" hidden>Another round</button></div>
         <label class="tick"><input type="checkbox" id="s-edge"> Show the letters and numbers on the board</label>
       </div>
+      <aside id="s-side" class="side" aria-label="Squares progress" hidden></aside>
     </div>
   </section>
   <section id="view-puzzles" hidden>
@@ -135,6 +137,7 @@
           </div>
         </details>
       </div>
+      <aside id="b-side" class="side" aria-label="Blunders progress" hidden></aside>
     </div>
   </section>
   <section id="view-games" hidden>

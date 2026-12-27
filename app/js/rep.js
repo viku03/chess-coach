@@ -28,12 +28,27 @@ export function learn(p, id, now) {
     if (!p.cards[id]) p.cards[id] = {ef: 2.5, ivl: 0, reps: 0, lapses: 0, due: now, last: now, born: now}
 }
 
-// Repeat mode: every learned move, over and over. Moves he tends to miss come up most, and
-// run (id -> right in a row since he opened the mode, -1 after a miss) moves on from the ones he's just got right.
+// Repeat mode goes through every learned move in rounds. run: id -> 1 right this round, -1 missed since.
+// A move is left until he gets it right without help. Moves he tends to miss come first, just-missed ones most of all.
 export function wantRepeat(card, run = 0) {
-    if (!card) return 0
+    if (!card || run > 0) return 0
     const shaky = 1 + (card.lapses || 0) + 10 * Math.max(0, 2.5 - (card.ef ?? 2.5))
-    return shaky * (run < 0 ? 4 : 1 / (1 + run) ** 2)
+    return run < 0 ? 4 * shaky : shaky
+}
+
+// The lines through a set of his moves, for the list beside the board. markOf(card) -> "done" | "missed" | "left".
+// Each move is {san}, or for one of the listed cards {san, mark}. A line is done when all of its moves are,
+// and missed when its last move is.
+export function linesOf(list, markOf) {
+    const full = n => n.path ? `${n.path} ${n.san}` : n.san
+    const marks = new Map(list.map(n => [full(n), markOf(n)])), inner = new Set()
+    const starts = text => text.split(" ").map((_, i, a) => a.slice(0, i + 1).join(" "))
+    for (const text of marks.keys()) for (const s of starts(text).slice(0, -1)) inner.add(s)
+    return list.filter(n => !inner.has(full(n))).map(end => {
+        const moves = starts(full(end)).map(s => marks.has(s) ? {san: s.split(" ").at(-1), mark: marks.get(s)} : {san: s.split(" ").at(-1)})
+        const own = moves.filter(m => m.mark)
+        return {sec: end.sec, moves, state: own.at(-1).mark === "missed" ? "missed" : own.every(m => m.mark === "done") ? "done" : "left"}
+    })
 }
 
 // How much each card wants training, per mode. 0 = no reason to go there.
