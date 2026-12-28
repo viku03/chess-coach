@@ -88,3 +88,21 @@ test("each player's copy keeps its own progress", () => {
     assert.equal(playerOf("/p/Some_Player/"), "some_player"); assert.equal(playerOf("/p/x-1/index.html"), "x-1")
     assert.equal(playerOf("/p/"), ""); assert.equal(playerOf(undefined), "")
 })
+
+test("the board's pictures come with the app, never as a separate download", async () => {
+    // Regression: on a phone one dropped download left every board without pieces, with no error and no retry.
+    const {readFileSync, readdirSync} = await import("node:fs"), dir = "app/vendor/cm-chessboard/"
+    const {addPictures} = await import("../app/js/pictures.js"), page = {}
+    const doc = {getElementById: id => page[id] || null, createElement: () => ({style: {}, setAttribute() {}}), body: {appendChild: n => { page[n.id] = n }}}
+    addPictures(doc)
+    const first = {...page}
+    addPictures(doc)
+    assert.ok(Object.keys(first).every(id => page[id] === first[id]), "added once")
+    const code = readdirSync(dir + "src", {recursive: true}).filter(f => f.endsWith(".js")).map(f => readFileSync(dir + "src/" + f, "utf8")).join("\n")
+    const wanted = [...code.matchAll(/cacheSpriteToDiv\("([^"]+)"/g)].map(m => m[1]).sort()
+    assert.equal(wanted.length, 3)
+    assert.deepEqual(Object.keys(page).sort(), wanted)
+    for (const [id, f] of [["cm-chessboard-sprite", "pieces/staunty.svg"], ["cm-chessboard-markers", "extensions/markers/markers.svg"], ["cm-chessboard-arrows", "extensions/arrows/arrows.svg"]])
+        assert.equal(page[id].innerHTML, readFileSync(`${dir}assets/${f}`, "utf8"), `${f}: run tools/build_pictures.py`)
+    for (const p of ["wk", "wq", "wr", "wb", "wn", "wp", "bk", "bq", "br", "bb", "bn", "bp"]) assert.ok(page["cm-chessboard-sprite"].innerHTML.includes(`id="${p}"`), p)
+})

@@ -6,12 +6,14 @@ import {PromotionDialog} from "../vendor/cm-chessboard/src/extensions/promotion-
 import {Chess} from "../vendor/chess.js/chess.js"
 import {state} from "./ui.js"
 import {dotsOn} from "./store.js"
+import {addPictures} from "./pictures.js"
 
 const RIGHT = {class: "marker-right", slice: "markerSquare"}, WRONG = {class: "marker-wrong", slice: "markerSquare"}
 const still = matchMedia("(prefers-reduced-motion: reduce)")
 
 export class Board {
     constructor(el) {
+        addPictures(document)
         this.b = new Chessboard(el, {
             assetsUrl: "./vendor/cm-chessboard/assets/",
             style: {cssClass: "coach", pieces: {file: "pieces/staunty.svg"}, animationDuration: still.matches ? 0 : 200},
