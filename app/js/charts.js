@@ -20,6 +20,20 @@ export function ticks(min, max, want = 4) {
     return out
 }
 
+// Date labels [[ms, text]] between two times, at most `room` of them: months, with each January as its year, or only years.
+export function monthLabels(from, to, room) {
+    const a = new Date(from), b = new Date(to), first = a.getFullYear() * 12 + a.getMonth() + 1, last = b.getFullYear() * 12 + b.getMonth()
+    const fits = step => Math.floor(last / step) - Math.ceil(first / step) + 1 <= Math.max(1, room)
+    let step = [1, 2, 3, 6, 12].find(fits) || 24
+    while (!fits(step)) step += 12
+    const out = []
+    for (let m = Math.ceil(first / step) * step; m <= last; m += step) {
+        const d = new Date(Math.floor(m / 12), m % 12, 1)
+        out.push([+d, m % 12 ? d.toLocaleDateString(undefined, {month: "short"}) : String(d.getFullYear())])
+    }
+    return out
+}
+
 function table(head, rows) {
     return el("details", {}, el("summary", {textContent: "Show as a table"}), el("table", {className: "numbers"},
         el("thead", {}, el("tr", {}, ...head.map(h => el("th", {textContent: h, scope: "col"})))),
@@ -84,9 +98,7 @@ export function lines(box, {label, series, fmt, date, tableHead, tableRows}) {
     mount(box, (w, show, hide) => {
         const vs = all.map(p => p[1]), {s, y} = frame(w, label, ticks(Math.min(...vs), Math.max(...vs)), fmt)
         const R = w - 46, x = t => LEFT + (R - LEFT) * (t - xs[0]) / (xs.at(-1) - xs[0] || 1)
-        const first = new Date(xs[0]), every = w < 480 ? 3 : 1
-        for (let m = new Date(first.getFullYear(), first.getMonth() + 1, 1), i = 0; m <= xs.at(-1); m = new Date(m.getFullYear(), m.getMonth() + 1, 1), i++)
-            if (i % every === 0) s.append(svg("text", {x: x(+m), y: H - 8, "text-anchor": "middle"}, m.toLocaleDateString(undefined, {month: "short"})))
+        for (const [t, text] of monthLabels(xs[0], xs.at(-1), Math.floor((R - LEFT) / 44))) s.append(svg("text", {x: x(t), y: H - 8, "text-anchor": "middle"}, text))
         const cross = svg("line", {y1: TOP, y2: H - BOTTOM, class: "cross", visibility: "hidden"})
         s.append(cross)
         series.forEach((l, i) => {
