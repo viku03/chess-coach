@@ -10,19 +10,26 @@ import argparse, datetime, json, os, shutil, sys, chess, chess.engine
 import player
 ROOT = player.ROOT
 
+def pick(games, main, also=(), last=0):
+    """Rated games to check: the main time control, then any extra ones (profile.json "eval": {"also": [{"tc", "since"}]})."""
+    out = []
+    for e in [main, *also]:
+        cut = datetime.datetime.fromisoformat(e["since"]).timestamp()
+        out += [g for g in games if g["rated"] and g["tc"] == e["tc"] and g["end"] >= cut]
+    return sorted(out, key=lambda g: g["end"])[-last:] if last else out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ev = player.profile()["eval"]
-    ap.add_argument("--since", default=ev["since"]); ap.add_argument("--tc", default=ev["tc"])
+    ap.add_argument("--since", default=ev["since"]); ap.add_argument("--tc", default="", help="only this time control")
     ap.add_argument("--last", type=int, default=0, help="only the most recent N of those games (a quick first build)")
     ap.add_argument("--nodes", type=int, default=100000); ap.add_argument("--threads", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     a = ap.parse_args()
     sf = shutil.which("stockfish") or "/opt/homebrew/bin/stockfish"
     if not os.path.exists(sf): sys.exit("stockfish not found")
     games = json.load(open(os.path.join(player.data_dir(), "games.json")))["games"]
-    cut = datetime.datetime.fromisoformat(a.since).timestamp()
-    games = [g for g in games if g["rated"] and g["tc"] == a.tc and g["end"] >= cut]
-    if a.last: games = sorted(games, key=lambda g: g["end"])[-a.last:]
+    games = pick(games, dict(tc=a.tc or ev["tc"], since=a.since), () if a.tc else ev.get("also", ()), a.last)
     out = os.path.join(player.data_dir(), "evals.jsonl")
     done = set()
     if os.path.exists(out):

@@ -7,12 +7,13 @@ import {loadTactics, openTactics, setOwn, summary, tacticIds, tacticsReady} from
 import {loadEndings, openPlayout, endingsReady, endingIds} from "./playview.js"
 import {loadDashboard, openDashboard, dashboardReady} from "./dashview.js"
 import {sideList, countRow} from "./side.js"
+import {getData} from "./data.js"
 import {steps} from "./today.js"
 import {openSquares} from "./squaresview.js"
 import {loadRep, openRep, ready, repIds, sectionTallies} from "./repview.js"
 
 // Another player's copy (/p/<username>/) says whose it is.
-const who = playerOf(location.pathname)
+const who = globalThis.CHESS_ONLINE?.username || playerOf(location.pathname)
 if (who) { document.title = `Chess Coach: ${who}`; document.querySelector("header h1").textContent = `Chess Coach: ${who}` }
 
 let puzzles = []
@@ -364,7 +365,7 @@ function route() {
     goMode = null
 }
 
-const HELP = "Run tools/build_app_data.py, then open the app through serve.py rather than as a file."
+const HELP = globalThis.CHESS_ONLINE ? "It isn't in your trainer. Ask whoever built it." : "Run tools/build_app_data.py, then open the app through serve.py rather than as a file."
 
 // Boards are created on first visit, because they need a visible container to size themselves.
 function openPuzzles() {
@@ -393,9 +394,7 @@ function welcome() {
 
 async function main() {
     const get = async () => {
-        const r = await fetch("data/puzzles.json", {cache: "no-cache"})
-        if (!r.ok) throw new Error(r.status)
-        puzzles = (await r.json()).puzzles
+        puzzles = (await getData("puzzles")).puzzles
         setOwn(puzzles)
     }
     await Promise.allSettled([get(), loadRep(), loadTactics(), loadEndings(), loadDashboard()])

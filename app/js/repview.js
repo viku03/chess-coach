@@ -2,6 +2,7 @@ import {Chess} from "../vendor/chess.js/chess.js"
 import {Board} from "./board.js"
 import {toMove, evalText} from "./puzzle.js"
 import {isCard, cards, tally, grade, learn, want, wantRepeat, linesOf, needs, reply, dueCards, status} from "./rep.js"
+import {getData} from "./data.js"
 import {sideList, countRow, markRow} from "./side.js"
 import {$, el, wait, colour, state, change, saveSettings, sayIn} from "./ui.js"
 
@@ -20,9 +21,7 @@ const line = path => {
 
 export const ready = () => !!rep
 export async function loadRep() {
-    const r = await fetch("data/repertoire.json", {cache: "no-cache"})
-    if (!r.ok) throw new Error(r.status)
-    rep = await r.json()
+    rep = await getData("repertoire")
     return rep
 }
 export const sectionTallies = now => Object.entries(rep.sections)

@@ -11,7 +11,9 @@ Everything comes from the player's games, no opening theory is invented:
             named after chess.com's opening name for those games.
   weak      lines where they score 8+ points below what the ratings predict, over 8+ games.
   lines     what the dashboard scores: all games per colour, each section and each weak line.
-  eval      their most played time control (of rapid, blitz, classical), from the date that covers their last 400 games of it.
+  eval      the games Stockfish checks: every time control with 200+ rated games, each from the date that covers their last
+            400 games of it. The main one (used for the dashboard and weak lines) is rapid if they have 200+, otherwise their
+            most played. Bullet is left out: its blunders are mostly the clock.
 Edit the file afterwards to change any choice; an existing profile is only replaced with --force.
 """
 import argparse, collections, datetime, json, os, sys
@@ -23,7 +25,9 @@ MIN_SHARE = 0.5         # ... and how often they must choose the same move
 MAX_OURS = 6            # their moves per forced line
 WEAK_GAMES, WEAK_POINTS = 8, 8
 MAX_WEAK = 6            # per colour
-EVAL_GAMES = 400
+EVAL_GAMES = 400        # per time control
+MANY = 200              # rated games that make a time control worth checking
+FORMATS = ("rapid", "blitz", "classical", "daily")
 
 
 def opening_name(games):
@@ -93,16 +97,21 @@ def weak_lines(games, side):
     return [list(m) for m, _ in sorted(found, key=lambda x: x[1])[:MAX_WEAK]]
 
 
-def main_tc(games):
-    c = collections.Counter(g["tc"] for g in games if g["rated"] and g["tc"] in ("rapid", "blitz", "classical"))
-    return c.most_common(1)[0][0] if c else "rapid"
+def eval_formats(games):
+    """What Stockfish checks: the main time control, with any others they play a lot in "also"."""
+    c = collections.Counter(g["tc"] for g in games if g["rated"] and g["tc"] in FORMATS)
+    main = "rapid" if c["rapid"] >= MANY or not c else c.most_common(1)[0][0]
+    def since(tc):
+        ends = sorted(g["end"] for g in games if g["rated"] and g["tc"] == tc)[-EVAL_GAMES:]
+        return datetime.date.fromtimestamp(ends[0] if ends else 0).isoformat()
+    also = [dict(tc=t, since=since(t)) for t, n in c.most_common() if t != main and n >= MANY]
+    return dict(tc=main, since=since(main), **(dict(also=also) if also else {}))
 
 
 def make(gj):
     games = [g for g in gj["games"] if g["tc"] != "bullet" and g["san"]]
-    tc = main_tc(gj["games"])
-    timed = sorted((g for g in gj["games"] if g["rated"] and g["tc"] == tc), key=lambda g: g["end"])
-    since = datetime.date.fromtimestamp(timed[-EVAL_GAMES]["end"] if len(timed) >= EVAL_GAMES else (timed[0]["end"] if timed else 0)).isoformat()
+    ev = eval_formats(gj["games"])
+    timed = [g for g in gj["games"] if g["rated"] and g["tc"] == ev["tc"]]
     forced = {**forced_moves(games, "w"), **forced_moves(games, "b")}
     families, sections, lines = [["w", "", "w-other", "White: other openings"], ["b", "", "b-other", "Black: other first moves"]], {}, {"w": [], "b": []}
 
@@ -131,7 +140,7 @@ def make(gj):
         families.append(["b", mv, "b-" + mv, name]); sections["b-" + mv] = name; lines["b"].append([name, [mv]])
     sections["b-other"] = "Black: other first moves"
 
-    rated = [g for g in timed] if len(timed) >= 100 else [g for g in games if g["rated"]]
+    rated = timed if len(timed) >= 100 else [g for g in games if g["rated"]]
     weak = {s: [" ".join(m) for m in weak_lines(rated, s)] for s in "wb"}
     dash = []
     for s, colour in (("w", "White"), ("b", "Black")):
@@ -139,7 +148,7 @@ def make(gj):
         dash += [[s, name, starts] for name, starts in lines[s]]
         dash += [[s, fmt(w.split()), [w]] for w in weak[s] if all([w] != st for _, st in lines[s])]
     return dict(user=gj.get("user"), made="by tools/make_profile.py from the player's games, " + datetime.date.today().isoformat(),
-                eval=dict(tc=tc, since=since), forced=forced, always=[], notes={}, families=families, sections=sections, weak=weak, lines=dash)
+                eval=ev, forced=forced, always=[], notes={}, families=families, sections=sections, weak=weak, lines=dash)
 
 
 def main():
@@ -151,7 +160,7 @@ def main():
     p = make(gj)
     write_json(path, p)
     print(f"profile.json: {len(p['forced'])} of their usual moves, {len(p['sections'])} sections, "
-          f"{len(p['weak']['w'])} + {len(p['weak']['b'])} weak lines, Stockfish on {p['eval']['tc']} games since {p['eval']['since']}")
+          f"{len(p['weak']['w'])} + {len(p['weak']['b'])} weak lines, Stockfish on " + " and ".join(f"{e['tc']} games since {e['since']}" for e in [p["eval"], *p["eval"].get("also", [])]))
 
 
 if __name__ == "__main__":

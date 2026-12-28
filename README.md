@@ -1,6 +1,10 @@
 # Chess Coach
 
+[![Tests](https://github.com/viku03/chess-coach/actions/workflows/tests.yml/badge.svg)](https://github.com/viku03/chess-coach/actions/workflows/tests.yml)
+
 A free chess trainer that runs on your Mac and is built from **your own chess.com games**. You give it your username, and it finds what you play, where you go wrong, and what to practise.
+
+![The openings trainer: a board with an arrow showing the move to learn, why it's good, and what you've learned so far](docs/images/openings.png)
 
 **What you get**
 - **A daily session** of about 45 minutes that mixes everything below.
@@ -12,10 +16,42 @@ A free chess trainer that runs on your Mac and is built from **your own chess.co
 
 It only reads your public games. It never asks for your chess.com password, and it can't change anything on your account.
 
-**New here?** Start with [Set it up](#set-it-up). **Already set up?** Go to [Run the app](#run-the-app).
+**New here?** Start with [Set it up](#set-it-up). **Already set up?** Go to [Run the app](#run-the-app). **No Mac?** See [Only have a phone?](#only-have-a-phone)
+
+| Puzzles by theme | Endings against Stockfish | On a phone |
+|---|---|---|
+| ![A middlegame puzzle with progress for each theme](docs/images/middlegame.png) | ![Playing out a king and queen ending](docs/images/playout.png) | <img src="docs/images/phone.png" alt="The openings trainer on a phone" width="230"> |
+
+## How it's built
+This part is for developers. If you just want to use it, skip to [What you need](#what-you-need).
+
+```mermaid
+flowchart LR
+    G["chess.com games"] --> P["Python pipeline<br>on your computer"]
+    L["Lichess opening<br>statistics"] --> P
+    S["Stockfish"] --> P
+    P -->|"trainer files"| A["Web app<br>plain JavaScript"]
+    P -.->|"online version"| D[("Supabase<br>Postgres + logins")]
+    D <-.->|"trainer and progress"| A
+    W["Cloudflare"] -.->|"serves the app"| A
+```
+
+| Part | Made with |
+|---|---|
+| **Building a trainer** | Python and Stockfish: finds blunders in your games, checks each puzzle has one clear answer, and builds openings from Lichess statistics |
+| **The app** | JavaScript modules with no framework and no build step, spaced repetition, and Stockfish running in the browser |
+| **The online version** (optional) | Supabase for logins and data, Cloudflare for the app, both on free plans |
+| **Tests** | Python and Node tests on every push, plus privacy tests against a real copy of Supabase |
+
+**Worth a look in the code**
+- [Database rules](supabase/migrations) that let each person reach only their own data, and [the tests](tests/test_accounts.py) that try to break them.
+- [Syncing](app/js/sync.js) that merges progress from two devices without losing any, and works offline.
+- [Uploading](tools/online.py) that stops if a player's data, an email address or a secret key is about to go public.
+
+More detail: [How it works](docs/how-it-works.md) and [the online version](docs/online.md).
 
 ## What you need
-- A **Mac**. It hasn't been tested on Windows or Linux.
+- A **Mac**. It hasn't been tested on Windows. If you don't have one, [GitHub can build it for you](#only-have-a-phone).
 - A **chess.com account** with some games on it. The more you've played, the better it works.
 - About **500 MB** of free space, or up to 5 GB if your Mac has never been used for coding.
 - About **30 minutes** the first time. Most of that is waiting.
@@ -85,6 +121,27 @@ This adds your new games and refreshes your puzzles and stats:
 bash update.sh YOUR_USERNAME
 ```
 
+## Only have a phone?
+GitHub can build your trainer on its own computers, for free, and give you a link to it. It takes about 10 minutes of tapping and then some waiting.
+
+**Your trainer will be public.** Anyone who finds the link can see your username, your games, and the mistakes the app found in them. If you don't want that, use a Mac instead.
+
+Do all of this in your phone's **browser**, not the GitHub app. If you can't find something, turn on **Request Desktop Website** in the browser's menu.
+
+1. **Copy the project.** Make a free account at [github.com](https://github.com) and log in. Then open [this page](../../fork) and tap **Create fork**. You now have your own copy, and the next steps all happen there.
+2. **Get a Lichess token.** Follow [step 3 above](#step-3-get-a-free-lichess-token) and copy it.
+3. **Give your copy the token.** In your copy, go to **Settings**, then **Secrets and variables**, then **Actions**, and tap **New repository secret**. For the name, type `LICHESS_TOKEN`. Paste the token as the secret and tap **Add secret**. Nobody can see it after that, including you.
+4. **Turn on your web page.** Still in **Settings**, tap **Pages**. Under **Source**, choose **GitHub Actions**.
+5. **Build it.** Tap **Actions** at the top. If GitHub asks, tap the green button to turn workflows on. Tap **Build my trainer** (and **Enable workflow**, if you see it), then **Run workflow**. Type your chess.com username and tap the green **Run workflow** button.
+6. **Open it.** Wait about 15 minutes and reload the page. When there's a green tick, tap the run, and your link is under **publish**. Bookmark it.
+
+**Good to know**
+- For all your openings, run it again and choose **full**. That takes a few hours, but you can close your phone. If it stops before it's finished, run it again and it carries on.
+- It adds your new games once a month. If GitHub emails you that it has paused this, open **Actions** and turn it back on.
+- If you get a red cross, tap the run. It says what went wrong and what to do.
+- iPhones can delete a website's saved data if you don't open it for a week, so use **Export progress** on the **Today** tab now and then.
+- To take it down, go to **Settings** and delete your copy at the bottom of the page.
+
 ## Your progress
 Your progress is saved in the browser you train in, so **always use the same browser**, and not a private window. Clearing your browsing data deletes it. To back it up or move it to another device, use **Export progress** and **Import progress** at the bottom of the **Today** tab.
 
@@ -101,8 +158,11 @@ Your progress is saved in the browser you train in, so **always use the same bro
 
 ## Good to know
 - **Use it to study, not during games.** It has no way to look at a game you're playing, on purpose.
-- Everything stays on your computer. It only contacts chess.com for your games and Lichess for opening statistics.
+- Everything stays on your computer, unless you set up [the online version](docs/online.md). It only contacts chess.com for your games and Lichess for opening statistics.
 - Want to know how it's built, use it on your phone, or change your openings? See [How it works](docs/how-it-works.md).
 
 ## Thanks to
 [Stockfish](https://stockfishchess.org) (GPL-3.0), [cm-chessboard](https://github.com/shaack/cm-chessboard) (MIT), [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause), [python-chess](https://github.com/niklasf/python-chess) (GPL-3.0), and the [Lichess](https://lichess.org) opening explorer and puzzle database (CC0).
+
+## Licence
+[GPL-3.0](LICENSE). You can use, change and share it, as long as what you share stays open under the same licence. The Lichess puzzles are CC0.

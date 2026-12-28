@@ -1,13 +1,12 @@
 // "My games": how his real games are going. Everything comes from data/dashboard.json, so update.sh refreshes it.
 import {$, el} from "./ui.js"
+import {getData} from "./data.js"
 import {columns, lines} from "./charts.js"
 
 let d = null, drawn = false, period = "recent"
 
 export async function loadDashboard() {
-    const r = await fetch("data/dashboard.json", {cache: "no-cache"})
-    if (!r.ok) throw new Error(r.status)
-    d = await r.json()
+    d = await getData("dashboard")
 }
 export const dashboardReady = () => !!d
 
@@ -53,7 +52,7 @@ function results() {
 export function openDashboard() {
     if (drawn) return
     drawn = true
-    $("d-asof").textContent = `${d.games.toLocaleString()} games up to ${day(d.last_game * 1000)}. Run ./update.sh to add newer ones.`
+    $("d-asof").textContent = `${d.games.toLocaleString()} games up to ${day(d.last_game * 1000)}. ${globalThis.CHESS_ONLINE ? "" : location.hostname.endsWith(".github.io") ? "New ones are added once a month." : "Run ./update.sh to add newer ones."}`
     $("d-tiles").replaceChildren(...tiles(d).map(([k, v, note]) => el("div", {}, el("dt", {textContent: k}), el("dd", {}, el("strong", {textContent: v}), el("span", {className: "soft", textContent: note})))))
     const tcs = Object.keys(d.rating).filter(k => d.rating[k].length)
     const series = tcs.map(k => ({name: title(k), points: d.rating[k].map(([t, r]) => [local(t), r])}))

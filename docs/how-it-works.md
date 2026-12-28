@@ -39,7 +39,7 @@ What it does, all from their public chess.com games (read-only, nothing is poste
    - **their openings:** the moves they already play in 10+ games at least half the time. Stockfish still overrules any that lose more than 0.60 pawns.
    - **sections:** one per common reply to their first move as White and one per common first move against them as Black, named after chess.com's opening names.
    - **weak lines:** where they score 8+ points below what the ratings predict, over 8+ games. These come first in "Weak spots first".
-   - **time control:** their most played one (rapid, blitz or classical) is the one Stockfish checks, from their last 400 games of it.
+   - **time control:** Stockfish checks every one they've played 200+ rated games of (not bullet), from their last 400 games of each. The stats page uses rapid if it's one of them, otherwise their most played.
 3. Has Stockfish check those games, then builds their blunder puzzles and endings.
 4. Builds their opening repertoire from the Lichess explorer and Stockfish (`--min-prob 0.004`). Explorer downloads are shared in `data/cache/`, so common openings are quick.
 5. Packs it into `players/<username>/app-data/`. The app's code is shared, so fixes to the app reach every player.
@@ -54,10 +54,21 @@ Each player's progress is saved in the browser separately (one copy per player a
 ```
 Downloads new games, has Stockfish check them, then refreshes the blunder puzzles, endings and dashboard. It only analyses what's new, and you can stop it and run it again at any time. Training progress isn't touched, because that lives in the browser. The opening repertoire isn't rebuilt.
 
+## Build on GitHub instead
+`.github/workflows/trainer.yml` builds a player on GitHub's Linux machines and publishes them with GitHub Pages, for people without a computer (steps in the README). It needs a `LICHESS_TOKEN` secret and Pages set to GitHub Actions.
+- The steps are in `tools/github.sh`: check the settings, install, run `setup.sh`, then `tools/build_site.py` copies the app and the player's data into plain files.
+- Finished work (`players/` and `data/cache/`) is kept as a single commit on the `trainer-data` branch, so a build that runs out of time carries on when it's run again. A build stops after 5 hours 20 minutes, because GitHub ends jobs at 6.
+- On the 1st of each month it runs `update.sh` for every player already built in that copy.
+- Ubuntu's Stockfish is an older version than Homebrew's, so evals differ slightly from a build on a Mac.
+
 ## Run the tests
 ```bash
 .venv/bin/python test.py      # needs Node for the app tests
 ```
+
+## The online version
+
+Logins and synced progress, with Supabase and Cloudflare: see [online.md](online.md).
 
 ## Run the app
 ```bash

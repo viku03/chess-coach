@@ -11,6 +11,10 @@ data/*.partial
 .DS_Store
 # Other players' games and builds (./setup.sh) stay on this Mac
 players/
+_site/
+.online/
+# Keys for the online version (tools/online.py)
+.env.online
 # One player's own data, if they keep it here
 data/*
 !data/tactics.json

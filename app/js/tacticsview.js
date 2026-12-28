@@ -3,6 +3,7 @@ import {PuzzleRun, evalText} from "./puzzle.js"
 import {record} from "./store.js"
 import {isDue} from "./srs.js"
 import {firstTries, level, themeStats, weakest, pickTactic} from "./tactics.js"
+import {getData} from "./data.js"
 import {sideList, countRow} from "./side.js"
 import {$, el, wait, colour, state, change, saveSettings, sayIn} from "./ui.js"
 
@@ -11,9 +12,7 @@ const TITLE = {middlegame: "Middlegame", endgame: "Endgame"}
 let data = null, own = [], board, phase = null, run = null, why = "", recorded = false, turn = 0, theme = {}
 
 export async function loadTactics() {
-    const r = await fetch("data/tactics.json", {cache: "no-cache"})
-    if (!r.ok) throw new Error(r.status)
-    data = await r.json()
+    data = await getData("tactics")
 }
 export const tacticIds = ph => new Set(data[ph].map(p => p.id))
 export const tacticsReady = () => !!data

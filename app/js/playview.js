@@ -1,5 +1,6 @@
 import {Chess} from "../vendor/chess.js/chess.js"
 import {Board} from "./board.js"
+import {getData} from "./data.js"
 import {Engine} from "./engine.js"
 import {toMove, evalText} from "./puzzle.js"
 import {record} from "./store.js"
@@ -11,9 +12,7 @@ import {$, el, colour, state, change, sayIn} from "./ui.js"
 let list = [], board, engine = null, cur = null, turn = 0
 
 export async function loadEndings() {
-    const r = await fetch("data/endings.json", {cache: "no-cache"})
-    if (!r.ok) throw new Error(r.status)
-    const d = await r.json()
+    const d = await getData("endings")
     list = [...d.essentials, ...d.own]
 }
 export const endingsReady = () => list.length > 0

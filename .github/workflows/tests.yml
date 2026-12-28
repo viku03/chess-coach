@@ -1,0 +1,34 @@
+# Runs every test on each push. The accounts job starts a throwaway copy of Supabase and checks that people can't reach each other's data.
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: python3 -m venv .venv && .venv/bin/pip install -q chess
+      - run: .venv/bin/python test.py
+  accounts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: python3 -m venv .venv && .venv/bin/pip install -q chess
+      - name: Start a test copy of Supabase
+        run: bash tools/test_supabase.sh
+      - name: Check that accounts are private
+        run: .venv/bin/python -m unittest -v tests/test_accounts.py
+        env:
+          NEED_SUPABASE: "1"      # fail rather than skip if the copy didn't start

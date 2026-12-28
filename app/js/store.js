@@ -4,7 +4,8 @@ import {review} from "./srs.js"
 // Another player's copy is served at /p/<username>/ and keeps its own progress.
 export const playerOf = path => (/\/p\/([a-z0-9_-]+)\//i.exec(path || "") || [])[1]?.toLowerCase() || ""
 const PLAYER = playerOf(globalThis.location?.pathname)
-const KEY = "chess-coach-progress" + (PLAYER ? ":" + PLAYER : "")
+const USER = globalThis.CHESS_ONLINE?.id          // online: one copy per account (online.js)
+export const KEY = "chess-coach-progress" + (USER ? ":" + USER : PLAYER ? ":" + PLAYER : "")
 export const empty = () => ({app: "chess-coach", v: 1, cards: {}, seen: {}, log: [], settings: {}})
 
 // Dots on the squares a piece can go to: off unless switched on.
@@ -49,4 +50,7 @@ export function load() {
     }
 }
 
-export const save = p => localStorage.setItem(KEY, JSON.stringify(p))
+export const save = p => {
+    localStorage.setItem(KEY, JSON.stringify(p))
+    globalThis.dispatchEvent?.(new Event("saved"))
+}

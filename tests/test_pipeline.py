@@ -18,6 +18,16 @@ class Rules(unittest.TestCase):
         self.assertTrue(bp.is_unique([([], 300), ([], 0)])); self.assertFalse(bp.is_unique([([], 300), ([], 290)]))
         self.assertFalse(bp.is_unique([([], 9999), ([], 9990)])); self.assertFalse(bp.is_unique([([], 300)]))
 
+class GamesToCheck(unittest.TestCase):
+    def test_a_second_time_control_is_checked_too(self):
+        import eval_games as eg
+        g = lambda end, tc, rated=True: dict(end=end, tc=tc, rated=rated)
+        games = [g(2e9, "rapid"), g(1e9, "rapid"), g(2e9 + 1, "blitz"), g(1.7e9, "blitz"), g(2e9 + 2, "bullet"), g(2e9 + 3, "rapid", False)]
+        rapid, blitz = dict(tc="rapid", since="2020-01-01"), dict(tc="blitz", since="2030-01-01")
+        self.assertEqual([x["end"] for x in eg.pick(games, rapid)], [2e9])
+        self.assertEqual([x["end"] for x in eg.pick(games, rapid, [blitz])], [2e9, 2e9 + 1])
+        self.assertEqual([x["end"] for x in eg.pick(games, rapid, [blitz], last=1)], [2e9 + 1])
+
 class CastlingRegression(unittest.TestCase):
     """Lichess sends castling as e1h1. It has to match Stockfish's e1g1, or club stats for castling are lost and the app can't play it."""
     def test_builder_normalises_castling(self):
@@ -118,6 +128,14 @@ class PlugAndPlay(unittest.TestCase):
         finally:
             os.environ.pop("CHESS_COACH_PLAYER", None)
             if old is not None: os.environ["CHESS_COACH_PLAYER"] = old
+    def test_every_format_played_a_lot_is_checked(self):
+        import make_profile as mp
+        g = lambda tc, n: [dict(tc=tc, rated=True, end=1_700_000_000 + 86400 * i) for i in range(n)]
+        e = mp.eval_formats(g("blitz", 500) + g("rapid", 200) + g("bullet", 900) + g("daily", 5))
+        self.assertEqual((e["tc"], [x["tc"] for x in e["also"]]), ("rapid", ["blitz"]))      # rapid leads; bullet and a few daily games don't count
+        self.assertGreater(e["also"][0]["since"], e["since"])                                  # each from its own last 400 games
+        e = mp.eval_formats(g("blitz", 500) + g("rapid", 199))
+        self.assertEqual((e["tc"], "also" in e), ("blitz", False)); self.assertEqual(mp.eval_formats([])["tc"], "rapid")
     def test_profile_from_games(self):
         import make_profile as mp
         def g(san, side, res, me=1500, opp=1500, name="Vienna-Game"):

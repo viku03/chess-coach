@@ -35,7 +35,7 @@ p { margin: 0; max-width: 62ch; }
 .line { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 button, select { font: inherit; min-height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 8px 16px; }
 button { cursor: pointer; }
-#welcome-name { font: inherit; min-height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 8px 12px; }
+#welcome-name, .fields input { font: inherit; min-height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 8px 12px; }
 #view-welcome { display: grid; gap: 14px; }
 button:hover { border-color: var(--petrol); }
 button.primary { background: var(--petrol); border-color: var(--petrol); color: var(--on-petrol); font-weight: 600; }
@@ -121,14 +121,14 @@ tr.ours th, tr.ours td { font-weight: 700; color: var(--good); }
   nav a { padding: 10px 5px; font-size: 14px; }
 }
 #steps { list-style: none; padding: 0; margin: 16px 0; max-width: 760px; }
-#steps a { display: grid; grid-template-columns: minmax(0, 1fr) 110px 64px; gap: 14px; align-items: center; min-height: 52px; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+#steps a { display: grid; grid-template-columns: minmax(0, 1fr) 110px 72px; gap: 14px; align-items: center; min-height: 52px; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 #steps a:hover span:first-child { text-decoration: underline; }
 #steps span:last-child { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; color: var(--soft); }
 #steps .done span:last-child { color: var(--good); font-weight: 600; }
 #steps .done .bar i { background: var(--good); }
 #session { display: flex; flex-wrap: wrap; gap: 2px 16px; justify-content: space-between; align-items: center; padding: 2px max(16px, 3vw); background: var(--panel); border-bottom: 1px solid var(--line); }
 #session a { padding: 10px 0; font-weight: 600; }
-@media (max-width: 560px) { #steps a { grid-template-columns: minmax(0, 1fr) 56px 52px; } }
+@media (max-width: 560px) { #steps a { grid-template-columns: minmax(0, 1fr) 48px 72px; } }
 .links a { flex: 1; display: grid; place-items: center; min-height: 44px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); text-decoration: none; }
 .links a:first-child { border-radius: 8px 0 0 8px; }
 .links a:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
@@ -203,3 +203,10 @@ td.vs { display: table-cell; white-space: nowrap; }
   .table:has(> .side:not([hidden])) > .board { grid-row: auto; }
   .side { border-top: 0; padding-top: 0; }
 }
+/* Login and account */
+.fields { display: grid; gap: 14px; max-width: 360px; margin: 14px 0; }
+.fields label { display: grid; gap: 5px; }
+.fields input { width: 100%; box-sizing: border-box; }
+.fields button { justify-self: start; }
+#account { margin-top: 28px; }
+#account details { margin: 14px 0; }

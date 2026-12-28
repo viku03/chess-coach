@@ -24,6 +24,20 @@
 </header>
 <div id="session" hidden><span id="session-text" role="status"></span> <a id="session-next" href="#today"></a></div>
 <main>
+  <section id="view-login" hidden>
+    <h2>Log in</h2>
+    <form id="login-form" class="fields">
+      <label>Email <input id="login-email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label>Password <input id="login-password" type="password" autocomplete="current-password" required></label>
+      <button id="login-go" type="submit" class="primary">Log in</button>
+    </form>
+    <p id="login-error" role="alert"></p>
+  </section>
+  <section id="view-wait" hidden>
+    <h2 id="wait-title" role="status"></h2>
+    <p id="wait-text"></p>
+    <button id="wait-logout" type="button" hidden>Log out</button>
+  </section>
   <section id="view-welcome" hidden>
     <h2>Whose trainer do you want to open?</h2>
     <p>Type the chess.com username you used for the setup.</p>
@@ -173,13 +187,27 @@
     <h3>Middlegame and endgame</h3>
     <div id="levels"></div>
     <h3>Move it between devices</h3>
-    <p>Progress is saved in this browser only. Export a file here and import it on your other device. Importing adds to what's there, it doesn't replace it.</p>
+    <p id="progress-note">Progress is saved in this browser only. Export a file here and import it on your other device. Importing adds to what's there, it doesn't replace it.</p>
     <div class="actions">
       <button id="export" type="button">Export progress</button>
       <button id="import" type="button">Import progress</button>
       <input id="import-file" type="file" accept="application/json,.json" hidden>
     </div>
     <p id="import-result" role="status"></p>
+    <div id="account" hidden>
+      <h3>Account</h3>
+      <p id="sync" role="status"></p>
+      <details>
+        <summary>Change password</summary>
+        <form id="password-form" class="fields">
+          <label>Current password <input id="password-old" type="password" autocomplete="current-password" required></label>
+          <label>New password, at least 10 characters <input id="password-new" type="password" autocomplete="new-password" minlength="10" required></label>
+          <button type="submit">Change password</button>
+        </form>
+        <p id="password-result" role="status"></p>
+      </details>
+      <button id="logout" type="button">Log out</button>
+    </div>
   </section>
 </main>
 <script type="module" src="js/main.js"></script>

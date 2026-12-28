@@ -1,0 +1,86 @@
+# Builds someone's trainer on GitHub and publishes it as a web page, for people without a computer.
+# Steps for them are in README.md ("Only have a phone?"). The work itself is in tools/github.sh.
+name: Build my trainer
+on:
+  workflow_dispatch:
+    inputs:
+      username:
+        description: Your chess.com username
+        required: true
+        type: string
+      size:
+        description: "Size: quick (about 15 minutes) or full (a few hours)"
+        type: choice
+        options: [quick, full]
+        default: quick
+  schedule:
+    - cron: "17 4 1 * *"      # once a month: new games, for everyone already built here
+permissions: {}
+concurrency:
+  group: trainer
+  cancel-in-progress: false
+env:
+  PLAYER_NAME: ${{ inputs.username }}
+  SIZE: ${{ inputs.size }}
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355      # GitHub stops a job at 6 hours
+    permissions:
+      contents: write         # keeps the finished work on the trainer-data branch
+      pages: read
+    outputs:
+      ready: ${{ steps.site.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get what was built before
+        id: before
+        run: bash tools/github.sh restore
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Check the settings
+        if: steps.before.outputs.work == 'yes'
+        run: bash tools/github.sh check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LICHESS_TOKEN: ${{ secrets.LICHESS_TOKEN }}
+      - name: Install Stockfish and Python
+        if: steps.before.outputs.work == 'yes'
+        run: bash tools/github.sh install
+      - name: Build the trainer
+        id: build
+        if: steps.before.outputs.work == 'yes'
+        timeout-minutes: 320
+        run: bash tools/github.sh build
+        env:
+          LICHESS_TOKEN: ${{ secrets.LICHESS_TOKEN }}
+      - name: Keep the work so far
+        if: always() && steps.build.conclusion != 'skipped' && steps.before.outputs.work == 'yes'
+        run: bash tools/github.sh save
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Put the web page together
+        id: site
+        if: steps.before.outputs.work == 'yes'
+        run: bash tools/github.sh site
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.site.outputs.ready == 'yes'
+        with:
+          path: _site
+  publish:
+    needs: build
+    if: needs.build.outputs.ready == 'yes'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: page
+      - name: Show the link
+        run: echo "Your trainer is ready. Open $LINK and bookmark it." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          LINK: ${{ steps.page.outputs.page_url }}
