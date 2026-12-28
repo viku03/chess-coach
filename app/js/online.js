@@ -118,6 +118,23 @@ function account(sync, KEY, id) {
     }
 }
 
+// ------------------------------------------------------------ demo
+// ?demo: a small made-up trainer anyone can try. No account, nothing sent anywhere, and it starts fresh every time.
+async function demo() {
+    waiting("Opening the demo", "")
+    try {
+        const r = await fetch("demo.json")
+        if (!r.ok) throw new Error(r.status)
+        globalThis.CHESS_ONLINE = {id: "demo", demo: true, username: "demo", files: await r.json()}
+    } catch { return waiting("Couldn't open the demo", "Check your connection, then reload the page.") }
+    localStorage.removeItem((await import("./store.js")).KEY)
+    show("")
+    $("demo-bar").hidden = false
+    document.querySelector("nav").hidden = false
+    document.querySelector('nav a[href="#today"]').remove()
+    await import("./main.js")
+}
+
 // ------------------------------------------------------------ start
 async function open(id) {
     waiting("Opening your trainer", "")
@@ -148,6 +165,7 @@ async function open(id) {
 }
 
 async function boot() {
+    if (new URLSearchParams(location.search).has("demo")) return demo()
     waiting("Opening your trainer", "")
     client = globalThis.supabase.createClient(config.url, config.key, {auth: {detectSessionInUrl: false}})
     client.auth.onAuthStateChange(event => { if (event === "SIGNED_OUT" && !leaving && globalThis.CHESS_ONLINE) location.reload() })

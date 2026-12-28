@@ -1,7 +1,7 @@
 // The player's own files. Online they come from their account (see online.js); otherwise from data/ next to the app.
 export async function getData(name) {
     const own = globalThis.CHESS_ONLINE?.files
-    if (own && name !== "tactics") {
+    if (own && (own[name] || name !== "tactics")) {
         if (!own[name]) throw new Error("missing")
         return own[name]
     }

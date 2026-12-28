@@ -60,6 +60,7 @@ test("repeated positions don't loop forever", () => {
     const nodes = [card("a", 1), opp([1, 0])]
     assert.equal(needs(nodes, () => 1)(0), 1)
 })
+test("a player with lines for only one colour", () => assert.equal(needs([], () => 1)(0), 0))
 test("app repertoire: every link is a legal move leading to the linked position", {skip: !existsSync("app/data/repertoire.json")}, () => {
     const rep = JSON.parse(readFileSync("app/data/repertoire.json")), key = f => f.split(" ").slice(0, 4).join(" ")
     const src = JSON.parse(readFileSync("data/repertoire.json"))

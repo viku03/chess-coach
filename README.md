@@ -4,6 +4,8 @@
 
 A free chess trainer that runs on your Mac and is built from **your own chess.com games**. You give it your username, and it finds what you play, where you go wrong, and what to practise.
 
+**[Try the demo](https://chess-coach.vk-chess.workers.dev/?demo)**: a small one with a made-up player, no account needed.
+
 ![The openings trainer: a board with an arrow showing the move to learn, why it's good, and what you've learned so far](docs/images/openings.png)
 
 **What you get**

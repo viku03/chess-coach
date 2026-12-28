@@ -100,7 +100,7 @@ tr.ours th, tr.ours td { font-weight: 700; color: var(--good); }
 .cm-chessboard.coach .markers .marker.marker-square { fill: #f0b429; opacity: .45; }
 
 /* the session strip takes some height, so the board shrinks to keep its bottom row on screen */
-@media (min-width: 801px) { #session:not([hidden]) ~ main .table { --board: min(calc(100vh - 150px), 660px); } }
+@media (min-width: 801px) { #demo-bar:not([hidden]) ~ main .table, #session:not([hidden]) ~ main .table { --board: min(calc(100vh - 150px), 660px); } }
 @media (max-width: 800px) {
   main { padding-top: 12px; }
   .table { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -127,6 +127,7 @@ tr.ours th, tr.ours td { font-weight: 700; color: var(--good); }
 #steps .done span:last-child { color: var(--good); font-weight: 600; }
 #steps .done .bar i { background: var(--good); }
 #session { display: flex; flex-wrap: wrap; gap: 2px 16px; justify-content: space-between; align-items: center; padding: 2px max(16px, 3vw); background: var(--panel); border-bottom: 1px solid var(--line); }
+#demo-bar { padding: 8px max(16px, 3vw); background: var(--panel); border-bottom: 1px solid var(--line); }
 #session a { padding: 10px 0; font-weight: 600; }
 @media (max-width: 560px) { #steps a { grid-template-columns: minmax(0, 1fr) 48px 72px; } }
 .links a { flex: 1; display: grid; place-items: center; min-height: 44px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); text-decoration: none; }

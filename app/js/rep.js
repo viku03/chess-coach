@@ -64,7 +64,7 @@ export function want(mode, n, card, now) {
 export function needs(nodes, wantOf, even = false) {
     const memo = new Map(), open = new Set()
     const go = i => {
-        if (i === null || i === undefined || open.has(i)) return 0
+        if (!nodes[i] || open.has(i)) return 0       // the end of a line, or no lines at all for this colour
         if (memo.has(i)) return memo.get(i)
         open.add(i)
         const n = nodes[i]

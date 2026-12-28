@@ -329,11 +329,12 @@ $("import-file").onchange = async e => {
 }
 
 // ------------------------------------------------------------ start
-const VIEWS = ["today", "squares", "games", "openings", "middlegame", "endgame", "playout", "puzzles"]
+const TRAINERS = ["openings", "middlegame", "endgame", "playout", "puzzles"]
+const VIEWS = globalThis.CHESS_ONLINE?.demo ? TRAINERS : ["today", "squares", "games", ...TRAINERS]      // the demo skips the daily session
 let puzzlesOpen = false
 
 function route() {
-    const want = location.hash.slice(1), view = VIEWS.includes(want) ? want : "today"
+    const want = location.hash.slice(1), view = VIEWS.includes(want) ? want : VIEWS[0]
     const section = view === "middlegame" || view === "endgame" ? "tactics" : view
     for (const v of ["today", "squares", "games", "openings", "tactics", "playout", "puzzles"]) $("view-" + v).hidden = v !== section
     for (const t of document.querySelectorAll(".endgame-tabs")) t.hidden = view === "middlegame"
