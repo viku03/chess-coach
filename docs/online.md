@@ -49,6 +49,7 @@ If someone forgets their password, there's no reset email. In Supabase, open **A
 | Command | What it does |
 |---|---|
 | `./online.sh update` | Adds everyone's new games and uploads their trainers. Run it once a month. |
+| `./monthly.sh on` | Runs that update by itself every 30 days (Mac only), also after a restart. If your Mac was off, it catches up when you next log in. `./monthly.sh off` stops it, `./monthly.sh status` shows when it last worked. |
 | `./online.sh people` | Shows who has an account |
 | `./online.sh remove EMAIL` | Deletes someone's account, trainer and progress for good |
 | `./online.sh` | Puts the newest version of the app online |
